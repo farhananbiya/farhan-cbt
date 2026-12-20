@@ -47,3 +47,12 @@ jobs:
           node tests/http-integration.mjs
       - run: composer audit
       - run: npm audit --audit-level=high
+      - name: Package tested internal alpha
+        run: python3 scripts/package.py
+      - name: Upload private internal test package
+        uses: actions/upload-artifact@v4
+        with:
+          name: Farhan-CBT-internal-alpha
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14

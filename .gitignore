@@ -3,3 +3,5 @@
 /.env
 /storage/logs/*.log
 /bootstrap/cache/*.php
+
+/dist/

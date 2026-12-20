@@ -33,3 +33,7 @@ Login satu sesi aktif, RBAC tiga peran, master data, nomor peserta global, CRUD 
 - [Panduan pengembang dan API](docs/PENGEMBANG.md)
 - [Dokumentasi hasil dan rencana pengujian](docs/PENGUJIAN.md)
 - [Catatan versi](docs/CHANGELOG.md)
+- [Panduan instalasi internal alpha](docs/INSTALASI.md)
+
+## Paket internal testing
+Setelah tahapan CI lulus, artifact privat Farhan-CBT-internal-alpha berisi ZIP kode/build, SQL terpisah dan checksum. Ini bukan release produksi. Jangan pasang pada ujian resmi sebelum semua fitur dan uji beban tervalidasi.
