@@ -1,0 +1,10 @@
+PASS 17 tabel dan 5 jurusan
+PASS kode jurusan unik
+PASS role tidak sah ditolak
+PASS relasi kelas-jurusan valid
+PASS seed data dan jadwal valid
+PASS jadwal terbalik ditolak
+PASS attempt ganda dicegah
+PASS KKM di luar batas ditolak
+PASS nomor peserta unik
+9 checks passed

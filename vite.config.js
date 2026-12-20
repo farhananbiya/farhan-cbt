@@ -1,0 +1,1 @@
+import {defineConfig} from 'vite';import vue from '@vitejs/plugin-vue';export default defineConfig({plugins:[vue()],publicDir:false,base:'./',build:{outDir:'public/build',emptyOutDir:true,rollupOptions:{input:'resources/js/main.js',output:{entryFileNames:'app.js',assetFileNames:'[name][extname]'}}}})
