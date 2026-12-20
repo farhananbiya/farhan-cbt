@@ -30,3 +30,5 @@ Status: pengembangan, belum siap produksi.
 | T15 | Uji backup dan restore | Data peserta, jawaban, nilai dapat dipulihkan |
 | T16 | Audit dependensi dan keamanan | Periksa temuan, perbaiki, uji ulang |
 Tidak ada jaminan bebas bug atau celah absolut. Catat timestamp, commit, run, fixture, output aktual, dan status setiap tes. Hindari data siswa asli dalam CI.
+
+- Run 50636018963: login tiga peran, autentikasi dan CSRF lulus; token valid ditolak karena waktu fixture tersimpan dengan asumsi zona waktu database berbeda. Perbaikan: zona waktu internal UTC pada Laravel dan PostgreSQL; UI tetap WITA. Pengujian lanjutan harus diverifikasi ulang.

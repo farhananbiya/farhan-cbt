@@ -1,6 +1,6 @@
 # Panduan pengembang
 ## Arsitektur
-Vue 3/Vite di browser -> Laravel (routes/web.php, controller) -> PostgreSQL sebagai sumber data otoritatif. Redis menyimpan sesi dan cache. Nginx/PHP-FPM di VPS. Semua operasi sensitif divalidasi di server; UI bukan batas keamanan.
+Vue 3/Vite di browser -> Laravel (routes/web.php, controller) -> PostgreSQL sebagai sumber data otoritatif. Redis menyimpan sesi dan cache. Waktu internal Laravel dan PostgreSQL menggunakan UTC, API jadwal menerima ISO 8601 dengan offset, dan antarmuka menampilkan Asia/Makassar. Nginx/PHP-FPM di VPS. Semua operasi sensitif divalidasi di server; UI bukan batas keamanan.
 ## Struktur repo
 - app/Http/Controllers/CbtController.php: autentikasi, otorisasi, master, bank, ujian, autosave, monitoring dan penilaian.
 - resources/js/App.vue: tampilan tiga peran; main.css untuk layout responsif.
