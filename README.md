@@ -27,3 +27,9 @@ Login satu sesi aktif, RBAC tiga peran, master data, nomor peserta global, CRUD 
 - Engine PostgreSQL WASM (PGlite) berhasil mengimpor skema dan menjalankan pengujian constraint. Lihat tests/schema-result.txt.
 ## CI
 .github/workflows/ci.yml memuat PostgreSQL dan Redis service, build, PHP lint, impor SQL, smoke check HTTP, dan dependency audit. Gunakan repositori privat; jangan unggah .env atau data sekolah. CI wajib dilanjutkan pengujian end-to-end dan tidak membuktikan keamanan absolut.
+
+## Dokumentasi
+- [Panduan pengguna](docs/PENGGUNA.md)
+- [Panduan pengembang dan API](docs/PENGEMBANG.md)
+- [Dokumentasi hasil dan rencana pengujian](docs/PENGUJIAN.md)
+- [Catatan versi](docs/CHANGELOG.md)

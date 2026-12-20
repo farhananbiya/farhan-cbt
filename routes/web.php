@@ -1,6 +1,7 @@
 <?php
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\CbtController;
+// API memakai sesi web dan CSRF Laravel; tiap operasi menguji peran di controller.
 Route::get('/',fn()=>view('app'));
 Route::post('/api/login',[CbtController::class,'login'])->middleware('throttle:15,1');
 Route::get('/api/me',[CbtController::class,'me']);
