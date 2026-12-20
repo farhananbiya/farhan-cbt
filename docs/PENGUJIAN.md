@@ -35,3 +35,5 @@ Tidak ada jaminan bebas bug atau celah absolut. Catat timestamp, commit, run, fi
 
 ## Simulasi lima siswa
 Fixture sintetis tests/fixtures/siswa.xlsx, guru.xlsx, soal.xlsx, soal.docx dipakai dalam CI. Matematika, lima siswa, dua ruang, dua jadwal sesi, soal pilihan tunggal/ganda, benar-salah, essay. Tes menguji pratinjau dan duplikat, impor, penomoran, token, pengerjaan, autosave, lock/unlock dengan toleransi satu hanya untuk fixture, submit, koreksi essay, dan publikasi. Hasil run baru masih menunggu. Toleransi fixture bukan keputusan kebijakan sekolah.
+
+Run 50637075127 — LULUS: lima siswa sintetis mengerjakan soal Matematika, seluruh skenario API termasuk impor Excel siswa/guru, Excel/Word soal, preview duplikat, dua ruang, dua sesi, token, lock/unlock, autosave, submit, koreksi essay, publikasi dan sesi tunggal lulus. Composer/npm audit lulus. Bukti: https://github.com/farhananbiya/farhan-cbt/actions/runs/50637075127. Uji browser visual, Android/SEB, fitur belum dibuat, load test dan audit keamanan independen masih diperlukan.

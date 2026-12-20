@@ -16,9 +16,9 @@ Ubuntu LTS, PHP-FPM 8.3, Nginx, PostgreSQL, Redis pada jaringan privat. Unggah k
 ## Implementasi awal
 Login satu sesi aktif, RBAC tiga peran, master data, nomor peserta global, CRUD dasar bank soal, token huruf kapital, sesi tetap, snapshot soal, countdown individual, autosave lokal/server, log, pemantauan, kontrol admin, publikasi hasil, penjadwalan ulang dengan eligibility dasar.
 ## Batasan / pekerjaan yang belum selesai
-- Belum diuji integrasi Laravel/PHP-FPM dan PostgreSQL server nyata; CI hanya konfigurasi, belum dijalankan.
+- CI Laravel dan PostgreSQL nyata serta API lima siswa sudah lulus; PHP-FPM/Nginx VPS dan uji browser masih belum tervalidasi.
 - Mode offline setelah deadline masuk pending_review agar data client yang tidak tepercaya tidak langsung menggantikan jawaban server. Ini penyimpangan keamanan dari otomatisasi yang diminta; perlu keputusan dan uji.
-- Belum implementasi Android native/SEB verification, impor XLSX/Word, PDF A4, analisis kemiripan/butir soal, dashboard grafik lengkap, log ekspor, backup UI, penjadwalan pengawas, notifikasi suara, skor remedial agregat, penilaian manual lengkap pada UI, simulasi fleksibel dan pengarsipan penuh. Fitur frontend/backend yang ada masih tahap alpha.
+- Belum implementasi Android native/SEB verification, impor Office format bebas (template XLSX/DOCX sudah lulus), PDF A4, analisis kemiripan/butir soal, dashboard grafik lengkap, log ekspor, backup UI, penjadwalan pengawas, notifikasi suara, skor remedial agregat, penilaian manual lengkap pada UI, simulasi fleksibel dan pengarsipan penuh. Fitur frontend/backend yang ada masih tahap alpha.
 - Ambang lockout belum ditentukan oleh riwayat yang bisa diakses, default NULL; jangan gunakan pada ujian nyata.
 - Web biasa tidak menjamin blokir aplikasi lain, tidak menangkap OS secara sempurna.
 - Wajib uji autentikasi, CSRF, race condition, autosave, deadline, akses lintas peran, data bocor, pemulihan, dan 2.000 siswa pada VPS target.
@@ -26,7 +26,7 @@ Login satu sesi aktif, RBAC tiga peran, master data, nomor peserta global, CRUD 
 - Vite build frontend berhasil.
 - Engine PostgreSQL WASM (PGlite) berhasil mengimpor skema dan menjalankan pengujian constraint. Lihat tests/schema-result.txt.
 ## CI
-.github/workflows/ci.yml memuat PostgreSQL dan Redis service, build, PHP lint, impor SQL, smoke check HTTP, dan dependency audit. Gunakan repositori privat; jangan unggah .env atau data sekolah. CI wajib dilanjutkan pengujian end-to-end dan tidak membuktikan keamanan absolut.
+.github/workflows/ci.yml memuat PostgreSQL dan Redis service, build, PHP lint, impor SQL, smoke check HTTP, dan dependency audit. Gunakan repositori privat; jangan unggah .env atau data sekolah. CI API end-to-end lima siswa lulus; cakupan browser dan fitur lanjutan tetap harus diuji dan tidak membuktikan keamanan absolut.
 
 ## Dokumentasi
 - [Panduan pengguna](docs/PENGGUNA.md)
