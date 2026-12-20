@@ -32,3 +32,6 @@ Status: pengembangan, belum siap produksi.
 Tidak ada jaminan bebas bug atau celah absolut. Catat timestamp, commit, run, fixture, output aktual, dan status setiap tes. Hindari data siswa asli dalam CI.
 
 - Run 50636018963: login tiga peran, autentikasi dan CSRF lulus; token valid ditolak karena waktu fixture tersimpan dengan asumsi zona waktu database berbeda. Perbaikan: zona waktu internal UTC pada Laravel dan PostgreSQL; UI tetap WITA. Pengujian lanjutan harus diverifikasi ulang.
+
+## Simulasi lima siswa
+Fixture sintetis tests/fixtures/siswa.xlsx, guru.xlsx, soal.xlsx, soal.docx dipakai dalam CI. Matematika, lima siswa, dua ruang, dua jadwal sesi, soal pilihan tunggal/ganda, benar-salah, essay. Tes menguji pratinjau dan duplikat, impor, penomoran, token, pengerjaan, autosave, lock/unlock dengan toleransi satu hanya untuk fixture, submit, koreksi essay, dan publikasi. Hasil run baru masih menunggu. Toleransi fixture bukan keputusan kebijakan sekolah.

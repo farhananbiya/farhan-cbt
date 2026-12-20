@@ -45,6 +45,48 @@ class CbtController {
   DB::transaction(function()use($v){$id=DB::table('users')->insertGetId(['name'=>$v['name'],'username'=>$v['username'],'password'=>Hash::make($v['password']),'role'=>$v['role']]);if($v['role']==='student')DB::table('students')->insert(['user_id'=>$id,'nis'=>$v['nis'],'class_id'=>$v['class_id'],'room_id'=>$v['room_id']??null]);});
   $this->audit($r,$u->id,'user_created');return ['ok'=>true];
  }
+
+ /** Validate the complete Office template before committing; preview never writes. */
+ public function importOffice(Request $r){
+  $u=$this->who($r,['admin','teacher']);$v=$r->validate(['type'=>'required|in:students,teachers,questions','file'=>'required|file|max:2048','preview'=>'nullable|boolean','bank_id'=>'nullable|integer']);
+  $type=$v['type'];$file=$r->file('file');$format=strtolower($file->getClientOriginalExtension());
+  abort_unless(in_array($format,$type==='questions'?['xlsx','docx']:['xlsx'],true),422,'Format tidak didukung.');
+  if($type==='questions'){$b=$this->bank($v['bank_id']??0,$u);abort_if(DB::table('exams')->where('bank_id',$b->id)->exists(),422,'Bank sudah dijadwalkan.');}else abort_unless($u->role==='admin',403);
+  $rows=\App\Services\OfficeTable::read($file->getRealPath(),$format);
+  $data=[];$errors=[];$seen=[];$seenNis=[];
+  foreach($rows as $i=>$row){
+   try{
+    if($type==='questions'){
+     $kind=$row['kind']??'';$prompt=$row['prompt']??'';$options=explode('|',$row['options']??'');$correct=explode('|',$row['correct']??'');$weight=$row['weight']??'';
+     abort_unless(in_array($kind,['single','multiple','truefalse','essay','short'])&&strlen($prompt)>0&&mb_strlen($prompt)<=20000&&is_numeric($weight)&&$weight>0&&$weight<=1000,422,'Jenis, soal atau bobot tidak valid.');
+     if(in_array($kind,['essay','short'])){$options=[];$correct=null;}else{
+      abort_unless(count($options)>=2&&count($options)<=10&&!in_array('',$options,true)&&count(array_filter($options,fn($x)=>mb_strlen($x)>2000))===0&&count(array_filter($correct,fn($x)=>!ctype_digit($x)||(int)$x>=count($options)))===0,422,'Opsi/kunci tidak valid.');
+      $correct=array_values(array_unique(array_map('intval',$correct)));abort_unless($kind==='multiple'||count($correct)===1,422,'Kunci tunggal diperlukan.');
+     }$data[]=['kind'=>$kind,'prompt'=>$prompt,'options'=>json_encode($options),'correct'=>json_encode($correct),'weight'=>$weight];
+    }else{
+     $name=$row['name']??'';$username=$row['username']??'';$password=$row['password']??'';
+     abort_unless($name!==''&&mb_strlen($name)<=120&&preg_match('/^[A-Za-z0-9_.-]{1,100}$/',$username)&&strlen($password)>=10&&strlen($password)<=72,422,'Nama, username atau password tidak valid.');
+     abort_if(isset($seen[$username])||DB::table('users')->where('username',$username)->exists(),422,'Username sudah digunakan.');$seen[$username]=true;
+     $entry=['name'=>$name,'username'=>$username,'password'=>$password,'role'=>$type==='students'?'student':'teacher'];
+     if($type==='students'){
+      $nis=$row['nis']??'';$class=DB::table('classes')->where('name',$row['class']??'')->get();$room=DB::table('rooms')->where('name',$row['room']??'')->first();
+      abort_unless($nis!==''&&mb_strlen($nis)<=60&&$class->count()===1&&$room,422,'NIS, kelas atau ruang tidak valid/ambigu.');
+      abort_if(isset($seenNis[$nis])||DB::table('students')->where('nis',$nis)->exists(),422,'NIS sudah digunakan.');$seenNis[$nis]=true;
+      $entry+=['nis'=>$nis,'class_id'=>$class->first()->id,'room_id'=>$room->id];
+     }$data[]=$entry;
+    }
+   }catch(\Symfony\Component\HttpKernel\Exception\HttpException $e){$errors[]=['row'=>$i+2,'message'=>$e->getMessage()];}
+  }
+  if(!empty($v['preview']))return ['valid'=>count($data),'errors'=>$errors,'rows'=>array_map(fn($x)=>array_diff_key($x,['password'=>true,'correct'=>true]),array_slice($data,0,20))];
+  abort_if(count($errors)>0,422,'Impor dibatalkan; perbaiki baris yang tidak valid melalui pratinjau.');
+  DB::transaction(function()use($data,$type,$v){
+   if($type==='questions'){
+    DB::table('banks')->where('id',$v['bank_id'])->lockForUpdate()->first();abort_if(DB::table('exams')->where('bank_id',$v['bank_id'])->exists(),422,'Bank sudah dijadwalkan.');
+    $pos=(int)DB::table('questions')->where('bank_id',$v['bank_id'])->max('position');foreach($data as $q)DB::table('questions')->insert($q+['bank_id'=>$v['bank_id'],'position'=>++$pos]);
+   }else foreach($data as $entry){$user=DB::table('users')->insertGetId(['name'=>$entry['name'],'username'=>$entry['username'],'role'=>$entry['role'],'password'=>Hash::make($entry['password'])]);if($type==='students')DB::table('students')->insert(['user_id'=>$user,'nis'=>$entry['nis'],'class_id'=>$entry['class_id'],'room_id'=>$entry['room_id']]);}
+  });
+  $this->audit($r,$u->id,'office_import',null,['type'=>$type,'count'=>count($data)]);return ['imported'=>count($data)];
+ }
  /** Kunci tabel selama penomoran global agar nomor tidak bertabrakan. */
  public function numbers(Request $r){$u=$this->who($r,['admin']);$year=$r->validate(['year'=>'required|integer|min:2000|max:2100'])['year'];
   DB::transaction(function()use($year){DB::statement('LOCK TABLE students IN SHARE ROW EXCLUSIVE MODE');$n=0;foreach(DB::table('students')->whereNotNull('participant_number')->pluck('participant_number') as $num){if(str_starts_with($num,$year.'-'))$n=max($n,(int)substr($num,-4));}

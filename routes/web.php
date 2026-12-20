@@ -9,6 +9,7 @@ Route::post('/api/logout',[CbtController::class,'logout']);
 Route::get('/api/dashboard',[CbtController::class,'dashboard']);
 Route::get('/api/master',[CbtController::class,'master']);
 Route::post('/api/master',[CbtController::class,'saveMaster']);
+Route::post('/api/import',[CbtController::class,'importOffice']);
 Route::post('/api/users',[CbtController::class,'createUser']);
 Route::post('/api/numbers',[CbtController::class,'numbers']);
 Route::get('/api/banks',[CbtController::class,'banks']);

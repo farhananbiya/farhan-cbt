@@ -7,8 +7,8 @@ class Client {
   cookies=new Map(); csrf='';
   async call(method,path,data,status=200){
     const headers={Accept:'application/json',Cookie:[...this.cookies].map(([k,v])=>k+'='+v).join('; ')};
-    if(method!=='GET'){headers['Content-Type']='application/json';if(this.csrf)headers['X-CSRF-TOKEN']=this.csrf;}
-    const r=await fetch(base+path,{method,headers,...(data===undefined?{}:{body:JSON.stringify(data)})});
+    if(method!=='GET'){if(!(data instanceof FormData))headers['Content-Type']='application/json';if(this.csrf)headers['X-CSRF-TOKEN']=this.csrf;}
+    const r=await fetch(base+path,{method,headers,...(data===undefined?{}:{body:data instanceof FormData?data:JSON.stringify(data)})});
     for(const s of r.headers.getSetCookie()){const [pair]=s.split(';');const i=pair.indexOf('=');this.cookies.set(pair.slice(0,i),pair.slice(i+1));}
     const body=await r.text();
     assert.equal(r.status,status,method+' '+path+' '+body.slice(0,400));
@@ -81,3 +81,59 @@ assert.ok((await s.call('GET','/api/results')).some(x=>String(x.id)===String(id)
 const replacement=new Client();await replacement.login('ci_student');
 await s.call('GET','/api/me',undefined,401);
 console.log('PASS submit, scoring, publication and single active session');
+
+// Import realistic, synthetic Office fixtures through the actual upload API.
+async function upload(client,type,filename,preview,bankId){
+ const data=new FormData();data.append('type',type);data.append('preview',preview?'1':'0');
+ if(bankId)data.append('bank_id',String(bankId));
+ data.append('file',new Blob([fs.readFileSync('tests/fixtures/'+filename)]),filename);
+ return client.call('POST','/api/import',data);
+}
+await a.call('POST','/api/master',{type:'rooms',name:'CI Room 2'});
+assert.equal((await upload(a,'students','siswa.xlsx',true)).valid,5);
+assert.equal((await upload(a,'students','siswa.xlsx',false)).imported,5);
+assert.equal((await upload(a,'teachers','guru.xlsx',false)).imported,1);
+assert.equal((await upload(a,'students','siswa.xlsx',true)).errors.length,5);
+const g=new Client();await g.login('sim_guru');
+const simBank=await g.call('POST','/api/banks',{title:'Simulasi Matematika',subject_id:newSubject,duration_minutes:30,kkm:75,submit_mode:'free',remedial_score:'highest',shuffle_questions:true});
+assert.equal((await upload(g,'questions','soal.xlsx',true,simBank.id)).valid,2);
+assert.equal((await upload(g,'questions','soal.xlsx',false,simBank.id)).imported,2);
+assert.equal((await upload(g,'questions','soal.docx',false,simBank.id)).imported,2);
+await a.call('POST','/api/numbers',{year:2026});
+const selection=(await a.call('GET','/api/master')).students.filter(x=>x.username?.startsWith('sim_'));
+assert.equal(selection.length,5);
+assert.equal(new Set(selection.map(x=>x.room_id)).size,2);
+const start=Date.now()+15000, end=Date.now()+120000;
+const ids=[];
+for(let k=0;k<2;k++){
+ const c=selection.slice(k?3:0,k?5:3);
+ const e=await a.call('POST','/api/exams',{bank_id:simBank.id,title:'Simulasi Matematika '+(k+1),session_name:'Sesi '+(k+1),starts_at:new Date(start+k*1000).toISOString(),ends_at:new Date(end+k*1000).toISOString(),kind:'simulation',students:c.map(x=>x.user_id)});
+ ids.push({id:e.id,students:c});
+}
+console.log('PASS Excel siswa/guru, Excel/Word bank soal, duplicate preview, dua ruang, dua sesi');
+await new Promise(r=>setTimeout(r, Math.max(0,start+1500-Date.now())));
+await a.call('POST','/api/master',{type:'settings',lock_threshold:1});
+for(let group of ids){
+ const tok=(await a.call('GET','/api/exams')).find(x=>String(x.id)===String(group.id)).token;
+ for(const st of group.students){
+  const c=new Client();await c.login(st.username);
+  await c.call('POST','/api/exams/'+group.id+'/verify',{token:tok});
+  const {id:attemptId}=await c.call('POST','/api/exams/'+group.id+'/start',{});
+  const path='/api/attempts/'+attemptId;
+  const att=await c.call('GET',path);
+  assert.equal(att.questions.length,4);
+  if(st.username==='sim_1'){
+   assert.equal((await c.call('POST',path+'/event',{event:'tab_hidden'})).status,'locked');
+   await c.call('POST',path+'/save',{answers:[]},409);
+   await a.call('POST',path+'/control',{action:'unlock',reason:'Simulasi izin pengawas'});
+  }
+  const payload=att.questions.map(q=>({id:q.id,revision:1,doubt:false,answer:q.kind==='essay'?'sisi kali sisi':q.kind==='multiple'?[0,2]:[0]}));
+  await c.call('POST',path+'/save',{answers:payload});
+  assert.equal((await c.call('POST',path+'/submit',{answers:[]})).status,'submitted');
+  const essay=att.questions.find(q=>q.kind==='essay');
+  await g.call('POST',path+'/grade',{question_id:essay.id,awarded:1});
+  await g.call('POST',path+'/publish',{});
+  assert.ok((await c.call('GET','/api/results')).some(x=>String(x.id)===String(attemptId)&&Number(x.score)===100));
+ }
+}
+console.log('PASS lima siswa selesai, soal campuran, lock/unlock, autosave, koreksi dan hasil');
