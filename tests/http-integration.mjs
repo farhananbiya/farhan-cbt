@@ -11,11 +11,27 @@ class Client {
     const r=await fetch(base+path,{method,headers,...(data===undefined?{}:{body:data instanceof FormData?data:JSON.stringify(data)})});
     for(const s of r.headers.getSetCookie()){const [pair]=s.split(';');const i=pair.indexOf('=');this.cookies.set(pair.slice(0,i),pair.slice(i+1));}
     const body=await r.text();
-    assert.equal(r.status,status,method+' '+path+' '+body.slice(0,400));
+    if(Array.isArray(status))assert.ok(status.includes(r.status),method+' '+path+' '+body.slice(0,400));
+    else assert.equal(r.status,status,method+' '+path+' '+body.slice(0,400));
     if(path==='/'){this.csrf=body.match(/name="csrf-token" content="([^"]+)"/)?.[1]??'';assert.ok(this.csrf);return body;}
     const j=JSON.parse(body);if(j.csrf)this.csrf=j.csrf;return j;
   }
   async login(username){await this.call('GET','/');return this.call('POST','/api/login',{username,password:'CI-test-only-123!',device_id:'ci-'+username});}
+}
+// Obtain the live rotating token immediately before verification. A retry is
+// allowed only if the server actually rotated the token between requests.
+async function verifyLiveToken(admin,student,examId){
+  const readToken=async()=>{const exam=(await admin.call('GET','/api/exams')).find(e=>String(e.id)===String(examId));assert.ok(exam?.token);return exam.token;};
+  const url='/api/exams/'+examId+'/verify';
+  const token=await readToken();
+  const response=await student.call('POST',url,{token},[200,422]);
+  if(response.message==='Token tidak valid.'){
+    const refreshed=await readToken();
+    assert.notEqual(refreshed,token,'Token rejected without rotation');
+    await student.call('POST',url,{token:refreshed});
+  }else{
+    assert.ok(response.subject && response.session,'Valid token verification failed: '+JSON.stringify(response));
+  }
 }
 const a=new Client(),t=new Client(),s=new Client(),other=new Client(),anon=new Client();
 await anon.call('GET','/api/monitor',undefined,401);
@@ -52,12 +68,10 @@ assert.ok(Array.isArray((await a.call('GET','/api/logs')).data));
 console.log('PASS master data, accounts, participant numbers, banks, question validation, scheduling and dashboard');
 await s.call('GET','/api/master',undefined,403);
 await t.call('POST','/api/numbers',{year:2026},403);
-const exams=await a.call('GET','/api/exams');
-const token=exams.find(e=>Number(e.id)===Number(fixture.exam)).token;
 const studentExams=await s.call('GET','/api/exams');
 assert.ok(studentExams.every(e=>!('token' in e)&&!('token_secret' in e)));
 assert.equal((await s.call('POST','/api/exams/'+fixture.exam+'/verify',{token:'INVALID'},422)).message,'Token tidak valid.');
-await s.call('POST','/api/exams/'+fixture.exam+'/verify',{token});
+await verifyLiveToken(a,s,fixture.exam);
 const {id}=await s.call('POST','/api/exams/'+fixture.exam+'/start',{});
 assert.equal(String((await s.call('POST','/api/exams/'+fixture.exam+'/start',{})).id),String(id));
 const attempt=await s.call('GET','/api/attempts/'+id);
@@ -114,10 +128,9 @@ console.log('PASS Excel siswa/guru, Excel/Word bank soal, duplicate preview, dua
 await new Promise(r=>setTimeout(r, Math.max(0,start+1500-Date.now())));
 await a.call('POST','/api/master',{type:'settings',lock_threshold:1});
 for(let group of ids){
- const tok=(await a.call('GET','/api/exams')).find(x=>String(x.id)===String(group.id)).token;
  for(const st of group.students){
   const c=new Client();await c.login(st.username);
-  await c.call('POST','/api/exams/'+group.id+'/verify',{token:tok});
+  await verifyLiveToken(a,c,group.id);
   const {id:attemptId}=await c.call('POST','/api/exams/'+group.id+'/start',{});
   const path='/api/attempts/'+attemptId;
   const att=await c.call('GET',path);
