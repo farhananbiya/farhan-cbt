@@ -4,8 +4,11 @@ Status: pengembangan, belum siap produksi.
 ## Bukti hasil awal
 - Build Vue/Vite lokal: lulus.
 - PGlite: impor PostgreSQL dan 9 pemeriksaan constraint lulus (lihat tests/schema-result.txt).
-- GitHub Actions run 50635332377: PostgreSQL dan Redis siap, PHP 8.3 dan Node 22 tersedia; Composer gagal memasang predis/predis ^2.3 karena PKSA-b567-hr8h-6y87. Tahapan HTTP dan audit tidak berjalan. Perbaikan: pindah ke ^3.8.2 tanpa menonaktifkan kebijakan advisory; perlu tes ulang.
+- GitHub Actions run 50635332377: PostgreSQL dan Redis siap, PHP 8.3 dan Node 22 tersedia; Composer gagal memasang predis/predis ^2.3 karena PKSA-b567-hr8h-6y87. Tahapan HTTP dan audit tidak berjalan. Perbaikan: pindah ke ^3.8.2 tanpa menonaktifkan kebijakan advisory; tes ulang berhasil.
 - Hasil dapat dibuka di https://github.com/farhananbiya/farhan-cbt/actions/runs/50635332377.
+
+- Run 50635723696: sukses; Predis 3.8.2 terpasang, Vue build, 17 tabel PostgreSQL nyata, PHP lint, 30 route, HTTP /up, halaman utama, JS, guest monitor 401, dan audit Composer/npm lulus. Audit tidak membuktikan semua kode aman.
+- Run berikutnya menguji API dengan data sintetis: autentikasi, token, isolasi jawaban, autosave revision, submit, skor, dan publikasi. Hasil masih menunggu.
 
 ## Matriks pengujian lanjutan (belum dinyatakan lulus)
 | ID | Skenario | Hasil yang diharapkan |

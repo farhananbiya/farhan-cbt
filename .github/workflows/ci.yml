@@ -42,5 +42,7 @@ jobs:
           curl -fsS http://127.0.0.1:8000/ | grep 'csrf-token'
           curl -fsS http://127.0.0.1:8000/build/app.js > /dev/null
           test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Accept: application/json' http://127.0.0.1:8000/api/monitor)" = 401
+          CBT_TEST_FIXTURES=1 php tests/seed-ci.php > /tmp/cbt-fixture.json
+          node tests/http-integration.mjs
       - run: composer audit
       - run: npm audit --audit-level=high
